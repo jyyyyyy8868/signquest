@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
 import { SIGN_MAP } from './data/signs';
 
 export interface Mastery {
@@ -22,6 +22,100 @@ function yesterdayStr() {
   const d = new Date();
   d.setDate(d.getDate() - 1);
   return d.toISOString().slice(0, 10);
+}
+
+// ============ 多档案系统：同一设备上每人一个独立存档，互不干扰、持久保存 ============
+
+export interface ProfileMeta {
+  id: string;
+  name: string;
+  created: number;
+}
+
+const IDX_KEY = 'signquest-profiles'; // 档案索引
+const ACTIVE_KEY = 'signquest-active'; // 当前激活档案
+
+function readIndex(): ProfileMeta[] {
+  try {
+    return JSON.parse(localStorage.getItem(IDX_KEY) ?? '[]') as ProfileMeta[];
+  } catch {
+    return [];
+  }
+}
+function writeIndex(list: ProfileMeta[]) {
+  localStorage.setItem(IDX_KEY, JSON.stringify(list));
+}
+
+let activeProfileId = localStorage.getItem(ACTIVE_KEY) ?? '';
+
+/** 指向"当前激活档案"的动态存储适配器：切档案只换 key，数据全部持久保存在 localStorage */
+const profileStorage = {
+  getItem: (name: string) => localStorage.getItem(`signquest-save-${activeProfileId}`) ?? localStorage.getItem(name),
+  setItem: (name: string, value: string) => {
+    if (activeProfileId) localStorage.setItem(`signquest-save-${activeProfileId}`, value);
+  },
+  removeItem: (name: string) => localStorage.removeItem(`signquest-save-${activeProfileId}`),
+};
+
+export function getActiveProfileId() {
+  return activeProfileId;
+}
+
+export function listProfiles(): ProfileMeta[] {
+  return readIndex();
+}
+
+/** 旧版单存档（signquest-save）迁移为档案，老用户的进度不丢失 */
+function migrateLegacy(): ProfileMeta[] {
+  let list = readIndex();
+  const legacy = localStorage.getItem('signquest-save');
+  if (list.length === 0 && legacy) {
+    const p: ProfileMeta = { id: 'p' + Date.now().toString(36), name: '我的档案', created: Date.now() };
+    localStorage.setItem(`signquest-save-${p.id}`, legacy);
+    localStorage.removeItem('signquest-save');
+    list = [p];
+    writeIndex(list);
+    activeProfileId = p.id;
+    localStorage.setItem(ACTIVE_KEY, p.id);
+  }
+  return list;
+}
+
+export function createProfile(name: string): ProfileMeta {
+  const p: ProfileMeta = { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, created: Date.now() };
+  const list = readIndex();
+  list.push(p);
+  writeIndex(list);
+  localStorage.setItem(ACTIVE_KEY, p.id);
+  activeProfileId = p.id;
+  return p;
+}
+
+/** 切换档案：写入激活标记后 rehydrate，让 store 从对应档案 key 载入（异步） */
+export function switchProfile(id: string): Promise<void> {
+  activeProfileId = id;
+  localStorage.setItem(ACTIVE_KEY, id);
+  return Promise.resolve(useStore.persist.rehydrate()).then(() => undefined);
+}
+
+export function deleteProfile(id: string) {
+  const list = readIndex().filter((p) => p.id !== id);
+  writeIndex(list);
+  localStorage.removeItem(`signquest-save-${id}`);
+  if (activeProfileId === id) {
+    activeProfileId = '';
+    localStorage.removeItem(ACTIVE_KEY);
+  }
+}
+
+/** 首次启动：迁移旧存档、校验激活档案有效性 */
+export function bootProfiles(): ProfileMeta[] {
+  const list = migrateLegacy();
+  if (activeProfileId && !list.some((p) => p.id === activeProfileId)) {
+    activeProfileId = '';
+    localStorage.removeItem(ACTIVE_KEY);
+  }
+  return list;
 }
 
 export interface Store {
@@ -121,7 +215,8 @@ export const useStore = create<Store>()(
       resetAll: () =>
         set({ xp: 0, streak: 0, lastDay: '', unlocked: [], mastery: {}, ach: [], runsCleared: 0, coopCleared: 0, dailyDone: null }),
     }),
-    { name: 'signquest-save' },
+    // name 仅作 fallback 标识；实际读写经由 profileStorage 指向当前档案 key
+    { name: 'signquest-save', storage: createJSONStorage(() => profileStorage) },
   ),
 );
 

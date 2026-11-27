@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { I18nProvider, useT } from './i18n';
-import { useStore, ACH_DEFS, levelOf } from './store';
+import { useStore, ACH_DEFS, levelOf, bootProfiles, getActiveProfileId } from './store';
 import { onUi, achievement } from './ui';
 import HomePage from './components/HomePage';
 import Academy from './components/Academy';
 import RunPage from './components/RunPage';
 import Codex from './components/Codex';
 import CoopPage from './components/CoopPage';
+import ProfileGate, { ProfileChip } from './components/ProfileGate';
 
 export type Page = 'home' | 'academy' | 'run' | 'codex' | 'coop';
 
@@ -24,6 +25,11 @@ function Shell() {
   const [page, setPage] = useState<Page>('home');
   const [toasts, setToasts] = useState<{ id: number; text: string; icon?: string }[]>([]);
   const [achPop, setAchPop] = useState<{ text: string; icon: string } | null>(null);
+  // 多档案：无激活档案时显示档案选择门；bootProfiles 兼容迁移旧存档
+  const [gate, setGate] = useState(() => {
+    bootProfiles();
+    return !getActiveProfileId();
+  });
 
   // toast / 成就事件
   useEffect(() => {
@@ -56,6 +62,8 @@ function Shell() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.lang]);
 
+  if (gate) return <ProfileGate onEnter={() => setGate(false)} />;
+
   return (
     <div className="app" data-page={page}>
       <header className="topbar">
@@ -68,6 +76,7 @@ function Shell() {
           )}
         </nav>
         <div className="top-right">
+          <ProfileChip onSwitch={() => setGate(true)} />
           <span className="streak-chip" title={t('streakRecord')}>🔥 {s.streak}</span>
           <span className="lv-chip-sm">{t('level')} {levelOf(s.xp)}</span>
           <button

@@ -19,6 +19,57 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
+/* ============ 多档案系统 ============ */
+.profile-veil {
+  position: fixed; inset: 0; z-index: 60;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(180deg, rgba(7, 10, 22, 0.92), rgba(7, 10, 22, 0.98));
+  padding: 20px;
+}
+.profile-card {
+  width: min(460px, 100%);
+  background: var(--panel);
+  border: 1px solid var(--panel-edge);
+  border-radius: 18px;
+  padding: 26px 24px;
+  text-align: center;
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.5);
+}
+.profile-card .logo-mark.big { font-size: 2.6rem; filter: drop-shadow(0 0 14px rgba(240, 201, 106, 0.6)); }
+.profile-card h2 { font-family: var(--font-display); margin: 8px 0 4px; }
+.profile-card .muted { font-size: 0.85rem; color: var(--ink-dim); }
+.profile-list { margin: 16px 0 6px; display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow: auto; }
+.profile-row { display: flex; gap: 6px; align-items: stretch; }
+.profile-item {
+  flex: 1; display: flex; align-items: center; gap: 10px; text-align: left;
+  padding: 10px 14px; border-radius: 12px; cursor: pointer;
+  background: rgba(124, 107, 214, 0.10); border: 1px solid var(--panel-edge); color: var(--ink);
+  transition: background 0.15s, border-color 0.15s;
+}
+.profile-item:hover { background: rgba(124, 107, 214, 0.22); border-color: var(--gold); }
+.pi-icon { font-size: 1.2rem; }
+.pi-name { font-weight: 700; }
+.pi-sub { margin-left: auto; font-size: 0.78rem; color: var(--ink-dim); }
+.pi-del {
+  padding: 0 10px; border-radius: 10px; cursor: pointer; font-size: 0.9rem;
+  background: transparent; border: 1px solid rgba(255, 77, 94, 0.35); color: var(--red);
+}
+.pi-del:hover { background: rgba(255, 77, 94, 0.15); }
+.empty-hint { padding: 14px 0; }
+.profile-new { display: flex; gap: 8px; margin-top: 10px; }
+.profile-input {
+  flex: 1; padding: 10px 12px; border-radius: 10px; outline: none;
+  background: rgba(7, 10, 22, 0.6); border: 1px solid var(--panel-edge); color: var(--ink);
+}
+.profile-input:focus { border-color: var(--gold); }
+.profile-note { margin-top: 12px; font-size: 0.74rem; color: var(--ink-dim); }
+.profile-chip {
+  padding: 4px 10px; border-radius: 999px; cursor: pointer; font-size: 0.78rem;
+  background: rgba(240, 201, 106, 0.10); border: 1px solid rgba(240, 201, 106, 0.35); color: var(--gold);
+  white-space: nowrap;
+}
+.profile-chip:hover { background: rgba(240, 201, 106, 0.2); }
+
 html, body, #root { height: 100%; }
 
 body {
